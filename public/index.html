@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Поиск вхождения строки — ЛР3</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 520px; margin: 60px auto; }
+    label { display: block; margin-top: 12px; }
+    input { font-size: 18px; padding: 6px 10px; width: 100%; box-sizing: border-box; }
+    button { font-size: 18px; padding: 6px 16px; margin-top: 16px; }
+    #result { margin-top: 20px; font-size: 22px; }
+    .error { color: #c0392b; }
+  </style>
+</head>
+<body>
+  <h1>Поиск вхождения строки</h1>
+  <p>Сервер найдёт, с какого символа вторая строка входит в первую, или вернёт -1.</p>
+  <form id="form">
+    <label>Первая строка (где ищем)
+      <input id="text" placeholder="например, Абонемент в бассейн на 8 занятий" autocomplete="off">
+    </label>
+    <label>Вторая строка (что ищем)
+      <input id="pattern" placeholder="например, бассейн" autocomplete="off">
+    </label>
+    <button type="submit">Найти</button>
+  </form>
+  <div id="result"></div>
+  <script>
+    async function run() {
+      const text = document.getElementById('text').value;
+      const pattern = document.getElementById('pattern').value;
+      const out = document.getElementById('result');
+      const q = new URLSearchParams({ text, pattern });
+      const res = await fetch('/api/v1/string-search?' + q.toString());
+      const body = await res.json();
+      if (res.ok) {
+        out.className = '';
+        out.textContent = body.data.index === -1
+          ? 'Совпадений нет, индекс = -1'
+          : 'Совпадение начинается с индекса ' + body.data.index;
+      } else {
+        out.className = 'error';
+        out.textContent = 'Ошибка ' + res.status + ': ' + body.error.message;
+      }
+    }
+    document.getElementById('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      run();
+    });
+    // если страница открыта как /?text=...&pattern=... — сразу показываем результат
+    const p = new URLSearchParams(location.search);
+    if (p.has('text') || p.has('pattern')) {
+      document.getElementById('text').value = p.get('text') || '';
+      document.getElementById('pattern').value = p.get('pattern') || '';
+      run();
+    }
+  </script>
+</body>
+</html>
